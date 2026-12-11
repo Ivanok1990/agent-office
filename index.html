@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent Office</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1c1a2b; overflow: hidden; }
+      body { font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #e8e6f0; }
+      #app { width: 100%; height: 100%; }
+      canvas { image-rendering: pixelated; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+
+      /* Botones con borde "pixel": sombra dura en vez de borde redondeado. */
+      .mute, .panel button {
+        background: #2a2540;
+        border: 0;
+        box-shadow: inset -2px -2px 0 #1a1728, inset 2px 2px 0 #3d3760;
+        padding: 4px 8px;
+      }
+      .mute:hover, .panel button:hover:not(:disabled) { background: #362f55; }
+      .mute:active, .panel button:active:not(:disabled) {
+        box-shadow: inset 2px 2px 0 #1a1728, inset -2px -2px 0 #3d3760;
+      }
+      .panel button:disabled { opacity: 0.45; cursor: default; }
+
+      .mute { position: fixed; top: 8px; right: 8px; z-index: 5; font-size: 14px; line-height: 1; padding: 6px; }
+
+      .panel {
+        position: fixed; top: 0; right: 0; bottom: 0; width: min(320px, 85vw);
+        background: #1c1a2bfa; border-left: 3px solid #2a2540;
+        box-shadow: -6px 0 0 #0e0c16aa;
+        transform: translateX(105%); transition: transform 160ms steps(4);
+        display: flex; flex-direction: column; z-index: 10; padding: 12px; box-sizing: border-box; gap: 10px;
+      }
+      .panel.open { transform: none; }
+      .panel header { display: flex; align-items: center; gap: 8px; }
+      .panel .dot { width: 10px; height: 10px; flex: none; box-shadow: 0 0 0 2px #0e0c16; }
+      .panel .title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+      .panel .title strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .panel .chip { color: #a5a0c8; font-size: 11px; }
+      .panel .close { padding: 2px 8px; }
+      .panel dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+      .panel dt { color: #8f8ab3; }
+      .panel dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .panel .actions { display: flex; gap: 6px; }
+      .panel .actions button { flex: 1; }
+      .panel h3 { margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #8f8ab3; }
+      .panel .history { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+      .panel .history li {
+        display: grid; grid-template-columns: auto auto 1fr; gap: 6px; padding: 4px 0;
+        border-bottom: 1px dashed #2a2540; align-items: baseline;
+      }
+      .panel .history time { color: #6b6690; font-size: 11px; }
+      .panel .history .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .panel .history .empty { display: block; color: #6b6690; }
+      .panel-toast {
+        position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px;
+        background: #4a1f2a; box-shadow: inset 0 0 0 2px #f87171;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

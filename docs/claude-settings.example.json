@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "Notification": [
+      { "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "RUTA_AL_HOOK claude-code" }] }
+    ]
+  }
+}

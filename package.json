@@ -1,0 +1,25 @@
+{
+  "name": "agent-office",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "build:hook": "cargo build --release --manifest-path hook/Cargo.toml",
+    "test:event": "node scripts/send-test-event.mjs",
+    "hooks:install": "node scripts/install-claude-hooks.mjs",
+    "hooks:uninstall": "node scripts/install-claude-hooks.mjs --uninstall"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

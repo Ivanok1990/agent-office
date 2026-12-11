@@ -1,0 +1,14 @@
+[package]
+name = "agent-office-hook"
+version = "0.1.0"
+edition = "2021"
+description = "Helper que Claude Code ejecuta en cada hook y reenvía el evento a Agent Office"
+
+# Sin dependencias a propósito: arranca rápido y compila igual en macOS y Windows.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
