@@ -1,9 +1,10 @@
-import type { Agent } from "./types";
+import type { Agent, Delegation } from "./types";
 
 export type Change =
   | { type: "update"; agent: Agent; initial: boolean }
   | { type: "remove"; id: string }
-  | { type: "select"; id: string | null };
+  | { type: "select"; id: string | null }
+  | { type: "delegation"; delegation: Delegation };
 
 type Listener = (change: Change) => void;
 
@@ -41,6 +42,11 @@ class AgentStore {
     if (this.selected === id) return;
     this.selected = id;
     this.emit({ type: "select", id });
+  }
+
+  /** Un agente le pasó una tarea a otro, o le devolvió la respuesta. */
+  delegate(delegation: Delegation) {
+    this.emit({ type: "delegation", delegation });
   }
 
   subscribe(listener: Listener): () => void {

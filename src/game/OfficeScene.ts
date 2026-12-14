@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { store } from "../store";
-import type { Agent, Status } from "../types";
+import type { Agent, Delegation, Status } from "../types";
 import { PixelLabel, registerPixelFont } from "./pixelFont";
 import {
   bodyTexture,
@@ -124,6 +124,7 @@ export class OfficeScene extends Phaser.Scene {
     const unsubscribe = store.subscribe((change) => {
       if (change.type === "update") this.showAgent(change.agent, change.initial);
       else if (change.type === "remove") this.removeAgent(change.id);
+      else if (change.type === "delegation") this.flyEnvelope(change.delegation);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
 
@@ -457,6 +458,41 @@ export class OfficeScene extends Phaser.Scene {
         onComplete: () => p.destroy(),
       });
     }
+  }
+
+  /**
+   * Un sobre vuela de quien delega al ayudante ("sent") o de vuelta ("returned").
+   * Quien delega se busca por fuente y carpeta: el servidor MCP no conoce su id.
+   */
+  private flyEnvelope(d: Delegation) {
+    const helper = this.pods.find((p) => p.agent?.id === d.to);
+    const candidates = this.pods.filter((p) => p.agent && p.agent.source === d.from && p !== helper);
+    const requester =
+      candidates.find((p) => p.agent!.cwd === d.cwd && ACTIVE.includes(p.agent!.status)) ??
+      candidates.find((p) => p.agent!.cwd === d.cwd) ??
+      candidates.sort((a, b) => b.agent!.updatedAt - a.agent!.updatedAt)[0];
+    if (!helper || !requester) return;
+
+    const [from, to] = d.phase === "sent" ? [requester, helper] : [helper, requester];
+    const env = this.add.image(0, 0, "envelope").setDepth(D.fx).setOrigin(0.5);
+    // Seguimos la posición en cada cuadro: el ayudante puede estar entrando por la puerta.
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 1100,
+      ease: "Sine.easeInOut",
+      onUpdate: (tw) => {
+        const t = tw.getValue() ?? 0;
+        const [x0, y0] = this.headPosition(from);
+        const [x1, y1] = this.headPosition(to);
+        const arc = Math.sin(t * Math.PI) * 18;
+        env.setPosition(Math.round(x0 + (x1 - x0) * t), Math.round(y0 - 6 + (y1 - y0) * t - arc));
+      },
+      onComplete: () => {
+        env.destroy();
+        if (d.phase === "returned") this.confetti(requester);
+      },
+    });
   }
 
   private smoke(pod: Pod) {

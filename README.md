@@ -5,7 +5,8 @@
 # Agent Office
 
 **Tu equipo de agentes de código, trabajando en una oficina pixel art.**<br/>
-Cada sesión de Claude Code u OpenCode es un personaje en su escritorio: ves de un vistazo quién piensa, quién usa una herramienta, quién espera tu permiso y quién ya terminó.
+Cada sesión de Claude Code u OpenCode es un personaje en su escritorio: ves de un vistazo quién piensa, quién usa una herramienta, quién espera tu permiso y quién ya terminó.<br/>
+Y si tenés Claude y ChatGPT, **se pueden pasar tareas entre ellos** para repartir el trabajo entre las dos suscripciones.
 
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white&style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-stable-B7410E?logo=rust&logoColor=white&style=flat-square)
@@ -17,10 +18,12 @@ Cada sesión de Claude Code u OpenCode es un personaje en su escritorio: ves de 
 ![macOS](https://img.shields.io/badge/macOS-soportado-000000?logo=apple&logoColor=white&style=flat-square)
 ![Windows](https://img.shields.io/badge/Windows-soportado-0078D4?logo=windows&logoColor=white&style=flat-square)
 ![Claude Code](https://img.shields.io/badge/Claude_Code-hooks-D97757?logo=anthropic&logoColor=white&style=flat-square)
+![Codex](https://img.shields.io/badge/Codex_(ChatGPT)-MCP-14B8A6?logo=openai&logoColor=white&style=flat-square)
 ![OpenCode](https://img.shields.io/badge/OpenCode-plugin-1E90FF?style=flat-square)
-![Versión](https://img.shields.io/badge/versión-0.1.0-informational?style=flat-square)
+![MCP](https://img.shields.io/badge/MCP-servidor-6E56CF?style=flat-square)
 
 [Características](#-características) ·
+[Claude + ChatGPT](#-claude--chatgpt-trabajando-juntos) ·
 [Inicio rápido](#-inicio-rápido) ·
 [Conectar agentes](#-conectar-tus-agentes) ·
 [Arquitectura](#-arquitectura) ·
@@ -98,6 +101,58 @@ Cuando tenés varias sesiones de agentes abiertas en distintas terminales, es f�
 | Esperando tu permiso | Burbuja **!** y notificación | 🟣 morado |
 | Error | Laptop roja con humo | 🔴 rojo |
 | Inactivo > 1 min | Se duerme (`zz`) | — |
+
+## 🤝 Claude + ChatGPT trabajando juntos
+
+¿Pagás Claude **y** ChatGPT y te la pasás copiando información de uno al otro? Agent Office trae un **servidor MCP** que conecta **Claude Code** con **Codex** (el agente de código de ChatGPT) para que se deleguen tareas directamente. Cada uno trabaja con **su propia suscripción**, así repartís el consumo de tokens.
+
+```bash
+npm run agents:install   # registra el servidor en Claude Code y en Codex
+```
+
+Después, en una sesión nueva, pedilo con tus palabras:
+
+> **En Claude Code:** *"Pedile a Codex que escriba los tests de `state.rs` mientras yo sigo con el panel."*<br/>
+> **En Codex:** *"Delegale a Claude una revisión de seguridad de `server.rs`."*
+
+```mermaid
+sequenceDiagram
+    actor Vos
+    participant C as Claude Code<br/>(suscripción Claude)
+    participant M as MCP agent-office
+    participant X as Codex<br/>(suscripción ChatGPT)
+    Vos->>C: "Pedile a Codex que escriba los tests"
+    C->>Vos: ¿Permitir delegar_tarea?
+    Vos->>C: Sí
+    C->>M: delegar_tarea(tarea, contexto, modo)
+    M->>X: codex exec (sin interfaz)
+    X-->>M: respuesta final + sesion
+    M-->>C: resultado
+    C->>Vos: Codex escribió 6 tests, todos pasan ✓
+```
+
+**Cómo funciona**
+
+- Los dos agentes reciben la herramienta `delegar_tarea`. Claude se la pasa a Codex y Codex a Claude.
+- **Siempre te piden permiso** antes de delegar: Claude Code con su aviso de permisos y Codex con `default_tools_approval_mode = "prompt"`. No se gastan tokens sin que lo sepas.
+- **Dos modos:** `solo_lectura` (investiga y responde, sin tocar archivos) y `editar` (puede modificar el proyecto, dentro de su sandbox).
+- **Conversaciones que siguen:** cada respuesta trae un `sesion`; pasándolo de nuevo, el otro agente recuerda lo que ya hizo.
+- **Sin bucles:** el ayudante no puede volver a delegar, y hay como máximo 2 tareas delegadas a la vez.
+- **Se ve en la oficina:** el ayudante entra por la puerta con su camisa (verde azulado para Codex), un sobre ✉️ vuela hasta su escritorio con la tarea y vuelve con la respuesta.
+
+> [!TIP]
+> Codex ya viene dentro de la app de escritorio de ChatGPT, y el instalador lo encuentra solo. Si no la tenés, instalá el CLI con `npm i -g @openai/codex` y corré `codex login` con tu cuenta de ChatGPT.
+
+<details>
+<summary>Detalles técnicos y desinstalación</summary>
+
+- Servidor: [`mcp/agent-office-mcp.mjs`](mcp/agent-office-mcp.mjs), Node sin dependencias.
+- Claude Code lo registra con `claude mcp add -s user agent-office ...`. En Codex se agrega un bloque `[mcp_servers.agent-office]` a `~/.codex/config.toml` (con respaldo en `config.toml.agent-office.bak`).
+- Para llamar a Codex usa `codex exec --json`, y para llamar a Claude, `claude -p --output-format stream-json`. La tarea se pasa por stdin.
+- Cada tarea tiene un límite de 25 minutos (`AGENT_OFFICE_TIMEOUT_MIN`).
+- Para quitarlo de los dos: `npm run agents:uninstall`.
+
+</details>
 
 ## 🚀 Inicio rápido
 
@@ -190,6 +245,7 @@ npm run dev              # http://localhost:1420
 | `?static` | Agentes con estados fijos, ideal para capturas |
 | `?select=2` | Abre el panel del agente 2 |
 | `?scenario` | Guion de prueba: termina, descansa, otro sale por la puerta, vuelve a trabajar |
+| `?delegation` | Claude le pasa una tarea a Codex: el sobre va y vuelve |
 
 Tests de Rust (traducción de eventos y estado):
 
@@ -219,8 +275,9 @@ src-tauri/src/          Backend (Rust + Tauri 2)
 ├─ events.rs            Formato común + traducción de Claude Code (con tests)
 └─ state.rs             Estado con historial limitado (con tests)
 hook/                   Helper para los hooks de Claude Code
+mcp/                    Servidor MCP: Claude Code y Codex se delegan tareas
 plugins/opencode/       Plugin de OpenCode
-scripts/                Instalador de hooks y eventos de prueba
+scripts/                Instaladores (hooks y agentes) y eventos de prueba
 docs/                   Capturas, logo y ejemplo de configuración
 ```
 
@@ -250,7 +307,7 @@ Volvé a medir al agregar sprites o funciones. Si el motor web es la mayor parte
 ## 🔒 Seguridad y privacidad
 
 - El servidor escucha **solo en `127.0.0.1`** y exige un token que cambia en cada arranque.
-- Nada sale de tu máquina: no hay telemetría ni conexiones externas.
+- Agent Office no tiene telemetría ni hace conexiones externas. Al delegar, la tarea solo va al CLI oficial del otro agente (`claude` o `codex`), con tu propia cuenta.
 - Los botones del panel reciben el **id del agente**, no una ruta, así que solo abren la carpeta que ese agente reportó.
 
 > [!IMPORTANT]
@@ -263,9 +320,11 @@ Volvé a medir al agregar sprites o funciones. Si el motor web es la mayor parte
 - [x] Plugin de OpenCode
 - [x] Notificaciones, badge del Dock e ícono de bandeja
 - [x] Panel con historial por agente
+- [x] Claude Code y Codex (ChatGPT) se delegan tareas por MCP
+- [ ] Ver las sesiones interactivas de Codex en la oficina
 - [ ] Ícono definitivo de la app
 - [ ] Atlas de Aseprite para el arte
-- [ ] Más agentes (Codex, Gemini CLI, Aider)
+- [ ] Más agentes (Gemini CLI, Aider)
 - [ ] Releases con instaladores listos para descargar
 - [ ] Soporte para Linux
 

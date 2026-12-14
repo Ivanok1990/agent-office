@@ -7,7 +7,7 @@ import { OfficeScene, BASE_WIDTH, BASE_HEIGHT } from "./game/OfficeScene";
 import { setupPanel } from "./panel";
 import { play } from "./sound";
 import { store } from "./store";
-import type { Agent, Attention } from "./types";
+import type { Agent, Attention, Delegation } from "./types";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -43,6 +43,7 @@ async function connect() {
   await listen<Agent>("agent-update", (e) => store.upsert(e.payload));
   await listen<string>("agent-removed", (e) => store.remove(e.payload));
   await listen<Attention>("agent-attention", (e) => play(e.payload.kind));
+  await listen<Delegation>("agent-delegation", (e) => store.delegate(e.payload));
   const agents = await invoke<Agent[]>("get_agents");
   agents.forEach((a) => store.upsert(a, true));
 }

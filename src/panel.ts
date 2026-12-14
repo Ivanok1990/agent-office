@@ -28,6 +28,7 @@ const STATUS_COLOR: Record<Status, string> = {
 const SOURCE_TEXT: Record<string, string> = {
   "claude-code": "Claude Code",
   opencode: "OpenCode",
+  codex: "Codex (ChatGPT)",
 };
 
 function eventText(ev: AgentEvent): [string, string] {

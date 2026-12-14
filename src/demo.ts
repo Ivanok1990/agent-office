@@ -51,6 +51,27 @@ export function startDemo() {
     return;
   }
 
+  // ?delegation: Claude le pasa una tarea a Codex, Codex trabaja y devuelve la respuesta.
+  if (params.has("delegation")) {
+    const claude = agents[0];
+    const cwd = claude.cwd;
+    const helper: Agent = {
+      id: "dl:demo", source: "codex", label: claude.label, status: "thinking",
+      detail: "De Claude: escribí tests para state.rs", cwd, startedAt: Date.now(), updatedAt: Date.now(), history: [],
+    };
+    store.upsert({ ...claude, status: "working", detail: "Delega a Codex: escribí tests para state.rs" });
+    store.remove(agents[5].id); // libera un escritorio
+    const at = (ms: number, fn: () => void) => setTimeout(fn, ms);
+    at(1500, () => store.upsert({ ...helper }));
+    at(1800, () => store.delegate({ phase: "sent", from: "claude-code", to: helper.id, cwd, task: "tests" }));
+    at(4500, () => store.upsert({ ...helper, status: "working", detail: "Bash cargo test", updatedAt: Date.now() }));
+    at(8000, () => store.upsert({ ...helper, status: "done", detail: "Listo", updatedAt: Date.now() }));
+    at(8200, () => store.delegate({ phase: "returned", from: "claude-code", to: helper.id, cwd, task: "tests" }));
+    at(9500, () => store.upsert({ ...claude, status: "done", detail: null, updatedAt: Date.now() }));
+    at(14000, () => store.remove(helper.id));
+    return;
+  }
+
   const statuses: Status[] = ["thinking", "working", "working", "waiting", "done", "idle", "error"];
   let next = agents.length;
   setInterval(() => {

@@ -119,6 +119,7 @@ export const SKIN: [string, string][] = [
 export const SHIRT: Record<string, [string, string]> = {
   "claude-code": ["#d97757", "#a9563c"],
   opencode: ["#5b8def", "#3f66b5"],
+  codex: ["#14b8a6", "#0f8378"],
   other: ["#5fb37a", "#3e8456"],
 };
 
@@ -280,6 +281,12 @@ export function makeStaticSprites(scene: Phaser.Scene) {
   bubble("bubble-check", [[3, 3, "g"], [4, 4, "g"], [5, 3, "g"], [6, 2, "g"], [7, 1, "g"]]);
   bubble("bubble-error", [[4, 1, "r"], [6, 1, "r"], [5, 2, "r"], [4, 3, "r"], [6, 3, "r"], [3, 4, "r"], [7, 4, "r"]]);
   bubble("bubble-zz", [[3, 1, "z"], [4, 1, "z"], [4, 2, "z"], [3, 3, "z"], [4, 3, "z"], [6, 2, "z"], [7, 2, "z"], [7, 3, "z"], [6, 4, "z"], [7, 4, "z"]]);
+
+  // Sobre de una tarea delegada (7x5).
+  paint(scene, "envelope", ["#######", "##www##", "#w###w#", "#wwwww#", "#######"], {
+    "#": "#2a2540",
+    w: "#f7f4ec",
+  });
 
   // Flecha de selección (5x4).
   paint(scene, "arrow", ["#####", ".###.", "..#..", "....."], { "#": "#facc15" });

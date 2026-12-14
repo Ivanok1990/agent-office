@@ -25,6 +25,18 @@ export interface Agent {
   history: AgentEvent[];
 }
 
+/** Debe coincidir con `Delegation` en src-tauri/src/events.rs. */
+export interface Delegation {
+  /** sent: la tarea va al ayudante. returned: vuelve la respuesta. */
+  phase: "sent" | "returned";
+  /** Fuente de quien delega, p. ej. "claude-code". */
+  from: string;
+  /** Id del agente ayudante. */
+  to: string;
+  cwd: string | null;
+  task: string;
+}
+
 export interface Attention {
   agentId: string;
   label: string;

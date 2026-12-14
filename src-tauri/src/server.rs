@@ -74,7 +74,8 @@ fn handle(app: &AppHandle, req: &mut tiny_http::Request, expected: &str) -> u16 
     if req.method() == &Method::Get && req.url() == "/health" {
         return 200;
     }
-    if req.method() != &Method::Post || req.url() != "/event" {
+    let url = req.url().to_string();
+    if req.method() != &Method::Post || (url != "/event" && url != "/delegation") {
         return 404;
     }
     if header(req, "Authorization") != Some(expected) {
@@ -92,6 +93,13 @@ fn handle(app: &AppHandle, req: &mut tiny_http::Request, expected: &str) -> u16 
         || body.len() > MAX_BODY
     {
         return 413;
+    }
+
+    if url == "/delegation" {
+        if let Some(d) = events::parse_delegation(&body) {
+            let _ = app.emit("agent-delegation", &d);
+        }
+        return 204;
     }
 
     let Some(ev) = events::parse(&source, &body) else {
