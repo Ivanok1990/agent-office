@@ -13,7 +13,8 @@
     "hooks:install": "node scripts/install-claude-hooks.mjs",
     "hooks:uninstall": "node scripts/install-claude-hooks.mjs --uninstall",
     "agents:install": "node scripts/install-agents.mjs",
-    "agents:uninstall": "node scripts/install-agents.mjs --uninstall"
+    "agents:uninstall": "node scripts/install-agents.mjs --uninstall",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

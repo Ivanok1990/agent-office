@@ -9,6 +9,13 @@ import { setupPanel } from "./panel";
 import { play } from "./sound";
 import { store } from "./store";
 import type { Agent, Attention, Delegation } from "./types";
+import "./styles.css";
+
+// La oficina ocupa el contenedor #app: toda la ventana en la app, y el espacio
+// entre el encabezado y la lista de agentes en la demo pública (demo.html).
+const host = document.getElementById("app")!;
+const hostSize = () => [host.clientWidth || innerWidth, host.clientHeight || innerHeight] as const;
+setLayout(computeLayout(...hostSize()));
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -31,7 +38,7 @@ const game = new Phaser.Game({
 // de pantalla (con 2.8 saldrían de tamaños distintos). El mundo crece para
 // llenar la ventana y la oficina se reacomoda: ver game/layout.ts.
 function fitToWindow() {
-  const next = computeLayout(innerWidth, innerHeight);
+  const next = computeLayout(...hostSize());
   const changed = !sameWorld(next, getLayout());
   setLayout(next);
   if (changed) {
@@ -49,7 +56,7 @@ let resizeTimer = 0;
 new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(fitToWindow, 120); // no rearmar en cada píxel del arrastre
-}).observe(document.documentElement);
+}).observe(host);
 fitToWindow();
 
 // ---- Puente con Rust -------------------------------------------------------
@@ -95,7 +102,8 @@ if (inTauri) {
   connect().catch((err) => console.error("[agent-office] no se pudo conectar con Rust", err));
   watchVisibility().catch(console.error);
 } else {
-  // Abierto con `npm run dev` en un navegador normal: mostramos datos de prueba.
+  // Fuera de Tauri: la demo pública (demo.html) o los datos de prueba de `npm run dev`.
   setupPanel(null);
-  import("./demo").then((m) => m.startDemo());
+  if (document.body.dataset.demo === "showcase") import("./showcase").then((m) => m.startShowcase());
+  else import("./demo").then((m) => m.startDemo());
 }

@@ -22,6 +22,7 @@ Y si tenés Claude y ChatGPT, **se pueden pasar tareas entre ellos** para repart
 ![OpenCode](https://img.shields.io/badge/OpenCode-plugin-1E90FF?style=flat-square)
 ![MCP](https://img.shields.io/badge/MCP-servidor-6E56CF?style=flat-square)
 
+[Probar la demo](#-probala-sin-instalar) ·
 [Características](#-características) ·
 [Claude + ChatGPT](#-claude--chatgpt-trabajando-juntos) ·
 [Inicio rápido](#-inicio-rápido) ·
@@ -39,6 +40,10 @@ Y si tenés Claude y ChatGPT, **se pueden pasar tareas entre ellos** para repart
 </div>
 
 ---
+
+## ▶️ Probala sin instalar
+
+Descargá [`docs/demo.html`](docs/demo.html) (botón *Download raw file* en GitHub) y abrilo con doble clic en cualquier navegador, también en el celular. Es la oficina completa en **un solo archivo**: agentes de ejemplo que trabajan, piden permiso, fallan, terminan y se pasan tareas entre Claude y Codex. No se conecta a nada ni necesita internet.
 
 ## ✨ Por qué existe
 
@@ -247,6 +252,12 @@ npm run dev              # http://localhost:1420
 | `?scenario` | Guion de prueba: termina, descansa, otro sale por la puerta, vuelve a trabajar |
 | `?delegation` | Claude le pasa una tarea a Codex: el sobre va y vuelve |
 
+La demo pública vive en [`demo.html`](demo.html) (abrila con `npm run dev` en http://localhost:1420/demo.html). Para regenerar el archivo único después de cambiar la oficina:
+
+```bash
+npm run build:demo       # escribe docs/demo.html (JS, CSS y arte incrustados)
+```
+
 Tests de Rust (traducción de eventos y estado):
 
 ```bash
@@ -262,7 +273,9 @@ src/                    Frontend (Phaser + TypeScript)
 ├─ store.ts             Estado de agentes y selección
 ├─ panel.ts             Panel lateral al hacer clic en un agente
 ├─ sound.ts             Sonidos retro con WebAudio
-├─ demo.ts              Agentes falsos para el navegador
+├─ demo.ts              Agentes falsos para el navegador (npm run dev)
+├─ showcase.ts          Guion de la demo pública (demo.html)
+├─ styles.css           Estilos compartidos por la app y la demo
 └─ game/
    ├─ OfficeScene.ts    La oficina: estados y animaciones
    ├─ layout.ts         Distribución según el tamaño de la ventana

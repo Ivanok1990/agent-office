@@ -53,13 +53,18 @@ const minHeight = (rows: number) => FIRST_ROW + rows * ROW_H + 6;
 export function computeLayout(viewW: number, viewH: number): Layout {
   // Elegimos la cantidad de columnas que permita el zoom más grande.
   // Con empate gana la que tenga más columnas (la oficina clásica).
-  let best = { cols: 4, zoom: 0 };
+  let best = { cols: 4, zoom: 0, fit: 0 };
   for (const cols of [4, 3, 2]) {
     const rows = Math.ceil(DESKS / cols);
-    const zoom = Math.max(1, Math.floor(Math.min(viewW / minWidth(cols), viewH / minHeight(rows))));
-    if (zoom > best.zoom) best = { cols, zoom };
+    const fit = Math.min(viewW / minWidth(cols), viewH / minHeight(rows));
+    const zoom = Math.floor(fit);
+    if (zoom > best.zoom || (zoom === best.zoom && zoom < 2 && fit > best.fit)) best = { cols, zoom, fit };
   }
-  const { cols, zoom } = best;
+  const { cols } = best;
+  // Escala entera siempre que dé x2 o más. Si solo da x1 (celulares chicos,
+  // demos incrustadas) usamos la escala exacta que llena el espacio: algún
+  // píxel sale un poco más ancho, pero se ve mucho mejor que diminuto o recortado.
+  const zoom = best.zoom >= 2 ? best.zoom : best.fit;
   const rows = Math.ceil(DESKS / cols);
   const width = Math.max(minWidth(cols), Math.floor(viewW / zoom));
   const height = Math.max(minHeight(rows), Math.floor(viewH / zoom));

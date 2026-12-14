@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Agent Office: tus agentes de código (Claude Code, Codex, OpenCode) trabajando en una oficina pixel art. Demo con datos de ejemplo." />
+    <title>Agent Office · Demo</title>
+    <style>
+      /* Demo pública: encabezado, oficina y lista de agentes. El resto viene de src/styles.css. */
+      html, body { height: 100%; }
+      /* minmax(0, 1fr): la lista deslizable no puede ensanchar la página. */
+      body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
+      .demo-header {
+        display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+        padding: calc(12px + env(safe-area-inset-top)) 56px 10px 16px;
+        border-bottom: 3px solid #2a2540; background: #211e32;
+      }
+      .demo-header h1 { margin: 0; font-size: clamp(18px, 3vw, 24px); letter-spacing: -0.03em; }
+      .demo-header p { margin: 0; color: #a5a0c8; font-size: 12px; }
+      .demo-header a { color: #c8bfff; }
+      #app { position: relative; overflow: hidden; min-height: 0; height: auto; }
+      .demo-controls {
+        background: #211e32; border-top: 3px solid #2a2540;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      }
+      .demo-controls p { margin: 0 0 8px; display: flex; gap: 12px; justify-content: space-between; align-items: center; color: #a5a0c8; }
+      .demo-controls button {
+        background: #2a2540; border: 0; padding: 5px 9px; min-height: 28px;
+        box-shadow: inset -2px -2px 0 #1a1728, inset 2px 2px 0 #3d3760;
+      }
+      .demo-controls button:hover { background: #362f55; }
+      #roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+      #roster button { display: grid; grid-template-columns: 8px 1fr; gap: 1px 7px; align-items: center; text-align: left; min-height: 42px; }
+      #roster button[aria-pressed="true"] { background: #3c3155; box-shadow: inset 0 0 0 2px #c084fc; }
+      #roster .agent-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #roster small { grid-column: 2; color: #a5a0c8; font-size: 10px; }
+      .status-dot { width: 8px; height: 8px; background: #6b7080; }
+      [data-status="working"] .status-dot { background: #facc15; }
+      [data-status="thinking"] .status-dot { background: #60a5fa; }
+      [data-status="waiting"] .status-dot { background: #c084fc; }
+      [data-status="done"] .status-dot { background: #4ade80; }
+      [data-status="error"] .status-dot { background: #f87171; }
+      /* Celular: lista en una sola fila que se desliza, para dejarle alto a la oficina. */
+      @media (max-width: 600px) {
+        .demo-header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 6px; }
+        .demo-header p { font-size: 11px; }
+        .demo-controls { padding-top: 8px; }
+        .demo-controls p { margin-bottom: 6px; font-size: 11px; }
+        #roster { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+        #roster button { flex: 0 0 112px; scroll-snap-align: start; }
+      }
+    </style>
+  </head>
+  <body data-demo="showcase">
+    <header class="demo-header">
+      <h1>Agent Office</h1>
+      <p>Demo con datos de ejemplo · <a href="https://github.com/Ivanok1990/agent-office" target="_blank" rel="noopener">ver en GitHub</a></p>
+    </header>
+    <main id="app" aria-label="Oficina pixel art con agentes de ejemplo"></main>
+    <footer class="demo-controls">
+      <p><span>Tocá un agente para ver qué hizo. Mirá cómo Atlas le pasa una tarea a Codex.</span><button type="button" id="replay">Reiniciar demo</button></p>
+      <nav id="roster" aria-label="Agentes de ejemplo"></nav>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
