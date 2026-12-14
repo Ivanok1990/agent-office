@@ -3,7 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import { OfficeScene, BASE_WIDTH, BASE_HEIGHT } from "./game/OfficeScene";
+import { OfficeScene } from "./game/OfficeScene";
+import { computeLayout, getLayout, sameWorld, setLayout } from "./game/layout";
 import { setupPanel } from "./panel";
 import { play } from "./sound";
 import { store } from "./store";
@@ -12,8 +13,8 @@ import type { Agent, Attention, Delegation } from "./types";
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "app",
-  width: BASE_WIDTH,
-  height: BASE_HEIGHT,
+  width: getLayout().width,
+  height: getLayout().height,
   pixelArt: true, // sin suavizado: píxeles nítidos
   roundPixels: true,
   backgroundColor: "#1c1a2b",
@@ -27,13 +28,29 @@ const game = new Phaser.Game({
 });
 
 // Escalado entero: cada píxel del juego mide exactamente 2, 3, 4... píxeles
-// de pantalla. Con escalas como 2.8 los píxeles salen de tamaños distintos.
-function fitIntegerZoom() {
-  const zoom = Math.max(1, Math.floor(Math.min(innerWidth / BASE_WIDTH, innerHeight / BASE_HEIGHT)));
-  game.scale.setZoom(zoom);
+// de pantalla (con 2.8 saldrían de tamaños distintos). El mundo crece para
+// llenar la ventana y la oficina se reacomoda: ver game/layout.ts.
+function fitToWindow() {
+  const next = computeLayout(innerWidth, innerHeight);
+  const changed = !sameWorld(next, getLayout());
+  setLayout(next);
+  if (changed) {
+    game.scale.resize(next.width, next.height);
+    // La escena se vuelve a armar desde el store: los agentes quedan en su lugar.
+    const scene = game.scene.getScene("office");
+    if (scene?.sys.isActive()) scene.scene.restart();
+  }
+  game.scale.setZoom(next.zoom);
 }
-window.addEventListener("resize", fitIntegerZoom);
-fitIntegerZoom();
+
+// ResizeObserver avisa de cualquier cambio de tamaño, también los que no
+// disparan el evento "resize" (pantalla completa, zoom del WebView, emuladores).
+let resizeTimer = 0;
+new ResizeObserver(() => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(fitToWindow, 120); // no rearmar en cada píxel del arrastre
+}).observe(document.documentElement);
+fitToWindow();
 
 // ---- Puente con Rust -------------------------------------------------------
 

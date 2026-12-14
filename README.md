@@ -82,7 +82,7 @@ Cuando tenés varias sesiones de agentes abiertas en distintas terminales, es f�
 <td valign="top">
 
 ### ⚡ Liviana por diseño
-- Una ventana, una escena de 320×180 escalada por enteros.
+- **Se adapta a cualquier pantalla:** la oficina se reacomoda en 4, 3 o 2 columnas y llena la ventana sin franjas negras, con píxeles siempre nítidos (escala entera). En el celular el panel sube desde abajo.
 - Phaser a **24 FPS** y el bucle **se duerme** al minimizar.
 - Todo el arte se genera en código desde mapas de píxeles, **sin imágenes**.
 - Máximo 8 agentes y 30 eventos de historial por agente.
@@ -264,7 +264,8 @@ src/                    Frontend (Phaser + TypeScript)
 ├─ sound.ts             Sonidos retro con WebAudio
 ├─ demo.ts              Agentes falsos para el navegador
 └─ game/
-   ├─ OfficeScene.ts    La oficina: distribución, estados y animaciones
+   ├─ OfficeScene.ts    La oficina: estados y animaciones
+   ├─ layout.ts         Distribución según el tamaño de la ventana
    ├─ sprites.ts        Arte pixel (personajes, muebles, ventanas)
    └─ pixelFont.ts      Fuente pixel 3×5 propia
 src-tauri/src/          Backend (Rust + Tauri 2)

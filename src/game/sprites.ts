@@ -34,9 +34,13 @@ export function canvas(
   h: number,
   draw: (ctx: CanvasRenderingContext2D) => void,
 ): Phaser.Textures.CanvasTexture {
-  const existing = scene.textures.exists(key)
-    ? (scene.textures.get(key) as Phaser.Textures.CanvasTexture)
-    : scene.textures.createCanvas(key, w, h)!;
+  let existing = scene.textures.exists(key) ? (scene.textures.get(key) as Phaser.Textures.CanvasTexture) : null;
+  // Pared, piso y alfombra cambian de tamaño con la ventana: si no coincide, se rehace.
+  if (existing && (existing.width !== w || existing.height !== h)) {
+    scene.textures.remove(key);
+    existing = null;
+  }
+  existing ??= scene.textures.createCanvas(key, w, h)!;
   const ctx = existing.getContext();
   ctx.clearRect(0, 0, w, h);
   draw(ctx);

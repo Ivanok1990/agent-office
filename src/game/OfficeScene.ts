@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { store } from "../store";
 import type { Agent, Delegation, Status } from "../types";
+import { getLayout, STRIP_Y, WALL_H, type Layout } from "./layout";
 import { PixelLabel, registerPixelFont } from "./pixelFont";
 import {
   bodyTexture,
@@ -16,22 +17,10 @@ import {
   type Look,
 } from "./sprites";
 
-// Resolución base. main.ts la escala por números enteros (x2, x3, x4...)
-// para que todos los píxeles tengan el mismo tamaño.
-export const BASE_WIDTH = 320;
-export const BASE_HEIGHT = 180;
-
-const WALL_H = 44;
-const COLS = [40, 120, 200, 280];
-const ROWS = [50, 112];
-const TICK_MS = 120;
-
-// Caminos: los personajes van por pasillos entre escritorios (CORRIDORS)
+// El tamaño del mundo y dónde va cada cosa dependen de la ventana: ver layout.ts.
+// Caminos: los personajes van por pasillos entre escritorios (layout.corridors)
 // y por la franja frente a la pared (STRIP_Y), así nunca atraviesan muebles.
-const STRIP_Y = 47;
-const CORRIDORS = [80, 160, 240];
-const DOOR_X = 80;
-const BREAK_SPOTS = [55, 160, 218, 278]; // ventana, pizarra, librero, dispensador
+const TICK_MS = 120;
 const WALK_SPEED = 40; // px por segundo
 const STAND_H = 21;
 
@@ -102,12 +91,16 @@ export class OfficeScene extends Phaser.Scene {
   private lastHour = -1;
   private arrow!: Phaser.GameObjects.Image;
   private cat!: Cat;
+  private L!: Layout;
 
   constructor() {
     super("office");
   }
 
   create() {
+    // create() vuelve a correr cuando cambia el tamaño de la ventana (scene.restart).
+    this.L = getLayout();
+    this.pods = [];
     registerPixelFont(this);
     makeStaticSprites(this);
     this.buildRoom();
@@ -137,36 +130,31 @@ export class OfficeScene extends Phaser.Scene {
   // ---- Habitación ---------------------------------------------------------------
 
   private buildRoom() {
-    drawWall(this, BASE_WIDTH, WALL_H);
-    drawFloor(this, BASE_WIDTH, BASE_HEIGHT - WALL_H);
+    const L = this.L;
+    drawWall(this, L.width, WALL_H);
+    drawFloor(this, L.width, L.height - WALL_H);
     this.add.image(0, 0, "wall").setOrigin(0).setDepth(D.floor);
     this.add.image(0, WALL_H, "floor").setOrigin(0).setDepth(D.floor);
 
     // Una alfombra por fila de escritorios.
-    drawRug(this, "rug", 304, 34);
-    for (const ty of ROWS) this.add.image(8, ty + 18, "rug").setOrigin(0).setDepth(D.rug);
+    drawRug(this, "rug", L.rug.w, 34);
+    for (const ty of L.rowY) this.add.image(L.rug.x, ty + 18, "rug").setOrigin(0).setDepth(D.rug);
 
     // Pared: ventanas, puerta, reloj, pizarra.
     this.lastHour = new Date().getHours();
     drawWindow(this, "window-0", this.lastHour, 1);
     drawWindow(this, "window-1", this.lastHour, 2);
-    this.add.image(40, 7, "window-0").setOrigin(0).setDepth(D.decor);
-    this.add.image(250, 7, "window-1").setOrigin(0).setDepth(D.decor);
-    this.add.image(DOOR_X - 8, 18, "door").setOrigin(0).setDepth(D.decor);
-    this.add.image(96, 10, "clock").setOrigin(0).setDepth(D.decor);
+    L.windows.forEach((x, i) => this.add.image(x, 7, `window-${i % 2}`).setOrigin(0).setDepth(D.decor));
+    this.add.image(L.doorX - 8, 18, "door").setOrigin(0).setDepth(D.decor);
+    this.add.image(L.clock[0], L.clock[1], "clock").setOrigin(0).setDepth(D.decor);
     this.clockHands = this.add.graphics().setDepth(D.decor);
 
     drawWhiteboard(this);
-    this.add.image(129, 4, "whiteboard").setOrigin(0).setDepth(D.decor);
-    new PixelLabel(this, 160, 7, 0x2a2540, 0xd6dbe2).set("AGENT OFFICE").setDepth(D.decor);
+    this.add.image(L.whiteboardX, 4, "whiteboard").setOrigin(0).setDepth(D.decor);
+    new PixelLabel(this, L.whiteboardX + 31, 7, 0x2a2540, 0xd6dbe2).set("AGENT OFFICE").setDepth(D.decor);
 
-    // Muebles contra la pared.
-    this.add.image(206, 12, "bookshelf").setOrigin(0).setDepth(D.decor);
-    this.add.image(286, 28, "cooler").setOrigin(0).setDepth(D.decor);
-    this.add.image(4, 32, "plant").setOrigin(0).setDepth(D.decor);
-    this.add.image(304, 32, "plant").setOrigin(0).setDepth(D.decor);
-    this.add.image(2, 166, "plant").setOrigin(0).setDepth(D.label);
-    this.add.image(306, 166, "plant").setOrigin(0).setDepth(D.label);
+    // Muebles contra la pared y macetas en las esquinas.
+    for (const d of L.decor) this.add.image(d.x, d.y, d.key).setOrigin(0).setDepth(D[d.depth]);
   }
 
   private updateClockAndSky() {
@@ -179,8 +167,8 @@ export class OfficeScene extends Phaser.Scene {
     }
 
     // Manecillas pixel a pixel desde el centro del reloj.
-    const cx = 100;
-    const cy = 14;
+    const cx = this.L.clock[0] + 4;
+    const cy = this.L.clock[1] + 4;
     const g = this.clockHands.clear();
     const hand = (angle: number, length: number, color: number) => {
       g.fillStyle(color);
@@ -197,8 +185,8 @@ export class OfficeScene extends Phaser.Scene {
   // ---- Escritorios ----------------------------------------------------------------
 
   private buildPods() {
-    for (const ty of ROWS) {
-      for (const cx of COLS) {
+    for (const ty of this.L.rowY) {
+      for (const cx of this.L.colX) {
         this.add.rectangle(cx - 17, ty + 36, 36, 3, 0x000000, 0.25).setOrigin(0).setDepth(D.shadow);
         const chair = this.add.image(cx - 8, ty + 4, "chair").setOrigin(0).setDepth(D.chair);
         const body = this.add.image(cx - 7, ty + 6, "chair").setOrigin(0).setDepth(D.body).setVisible(false);
@@ -264,7 +252,7 @@ export class OfficeScene extends Phaser.Scene {
         pod.mode = "walking";
         pod.walker
           .setTexture(standingTexture(this, pod.look, "stand"))
-          .setPosition(DOOR_X, STRIP_Y)
+          .setPosition(this.L.doorX, STRIP_Y)
           .setAlpha(0)
           .setVisible(true);
         this.tweens.add({ targets: pod.walker, alpha: 1, duration: 300, onComplete: () => this.decide(pod) });
@@ -325,7 +313,7 @@ export class OfficeScene extends Phaser.Scene {
         pod.laptop.setTexture("laptop-closed").setPosition(pod.cx - 6, pod.ty + 23).clearTint();
         pod.logo.setVisible(false);
       }
-      const path: Point[] = fromSeat ? this.seatToStrip(pod, DOOR_X) : [[DOOR_X, STRIP_Y]];
+      const path: Point[] = fromSeat ? this.seatToStrip(pod, this.L.doorX) : [[this.L.doorX, STRIP_Y]];
       this.walk(pod, path, () => {
         pod.node = "strip";
         if (pod.want !== "leave") return this.decide(pod);
@@ -346,7 +334,7 @@ export class OfficeScene extends Phaser.Scene {
     // want === "break"
     if (pod.node === "seat") {
       this.standUp(pod);
-      const spot = Phaser.Utils.Array.GetRandom(BREAK_SPOTS) as number;
+      const spot = Phaser.Utils.Array.GetRandom(this.L.breakSpots) as number;
       this.walk(pod, this.seatToStrip(pod, spot), () => {
         pod.node = "strip";
         pod.mode = "away";
@@ -359,7 +347,7 @@ export class OfficeScene extends Phaser.Scene {
 
   private nearestCorridor(fromX: number, toX: number) {
     const cost = (c: number) => Math.abs(fromX - c) + Math.abs(c - toX);
-    return CORRIDORS.reduce((best, c) => (cost(c) < cost(best) ? c : best));
+    return this.L.corridors.reduce((best, c) => (cost(c) < cost(best) ? c : best));
   }
 
   private seatToStrip(pod: Pod, x: number): Point[] {
@@ -513,14 +501,13 @@ export class OfficeScene extends Phaser.Scene {
   // ---- Gato ---------------------------------------------------------------------------
 
   private buildCat() {
-    const img = this.add.image(300, 104, "cat-sleep").setOrigin(0.5, 1).setDepth(D.cat);
+    const [x, y] = this.L.catFloor[this.L.catFloor.length - 1];
+    const img = this.add.image(x, y, "cat-sleep").setOrigin(0.5, 1).setDepth(D.cat);
     this.cat = { img, mode: "sleep", until: this.time.now + 8000, onDesk: null };
   }
 
   private catSpots(): CatSpot[] {
-    const floor: CatSpot[] = [
-      [20, 104], [100, 104], [180, 104], [300, 104], [60, 174], [160, 174], [250, 174],
-    ].map(([x, y]) => ({ x, y, desk: null }));
+    const floor: CatSpot[] = this.L.catFloor.map(([x, y]) => ({ x, y, desk: null }));
     // A los gatos les encanta dormir en escritorios vacíos (cuentan doble).
     const desks: CatSpot[] = this.pods
       .filter((p) => !p.agent && !p.leaving)
